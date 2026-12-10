@@ -1,31 +1,28 @@
 from dotenv import load_dotenv
-from langchain_groq import GroqVectorStore
-import os
+from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-
-
-from load import load_pdf
-
-from split import split_text
+from load import read_pdf_documents
+from split import create_text_chunks
 
 load_dotenv()
 
-def build_vector_store(documents):
 
-    vector_store = InMemoryVectorStore()
-
-
-    for doc in documents:
-        vector_store.add_texts([doc.page_content], metadatas=[doc.metadata])
-
-    return vector_store
+def create_vector_index(
+    chunks: list[Document],
+    embedding_model: str = "models/embedding-001",
+) -> InMemoryVectorStore:
+    """Embed document chunks and store them in an in-memory vector store."""
+    embeddings = GoogleGenerativeAIEmbeddings(model=embedding_model)
+    return InMemoryVectorStore.from_documents(
+        documents=chunks,
+        embedding=embeddings,
+    )
 
 
 if __name__ == "__main__":
-    chunks = split_text(load_pdf("/Users/sauravkumar/Desktop/Coding/GenAi/3Dec_/sample pdf/sample.pdf"))
-    vector_store = build_vector_store(chunks)
-    print(vector_store)
-
-
-
+    pages = read_pdf_documents()
+    chunks = create_text_chunks(pages)
+    index = create_vector_index(chunks)
+    print(f"Vector index built with {len(chunks)} chunks.")
